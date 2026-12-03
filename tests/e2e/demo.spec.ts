@@ -136,3 +136,12 @@ test('mobile demo fits the viewport and exposes navigation', async ({
     .click()
   await expect(page).toHaveURL('/transactions')
 })
+
+test('mobile demo profile link has a descriptive accessible name', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Demo profile' }).click()
+  await expect(page).toHaveURL('/profile')
+})

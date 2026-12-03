@@ -328,7 +328,7 @@ export class DemoRepository {
       throw e
     }
     if (old?.receipt_path && old.receipt_path !== path)
-      await this.receipts.remove(old.receipt_path)
+      await this.cleanupReceipt(old.receipt_path)
     return transaction
   }
   async removeTransaction(id: string) {
@@ -336,7 +336,14 @@ export class DemoRepository {
     const old = this.getTransaction(id)
     state.transactions = state.transactions.filter((t) => t.id !== id)
     this.write(state)
-    if (old.receipt_path) await this.receipts.remove(old.receipt_path)
+    if (old.receipt_path) await this.cleanupReceipt(old.receipt_path)
+  }
+  private async cleanupReceipt(path: string) {
+    try {
+      await this.receipts.remove(path)
+    } catch (error) {
+      console.warn('Unused demo receipt cleanup failed:', error)
+    }
   }
   async receiptUrl(path: string) {
     const file = await this.receipts.get(path)

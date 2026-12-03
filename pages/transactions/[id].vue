@@ -25,16 +25,22 @@ async function saved(value: Transaction) {
   success.value = 'Changes saved.'
 }
 async function remove() {
+  const accountId = auth.user?.id
   await deletion.run(async () => {
     await store.remove(String(route.params.id))
-    await navigateTo('/transactions')
+    if (auth.user?.id === accountId) await navigateTo('/transactions')
   })
 }
 async function openReceipt() {
+  const accountId = auth.user?.id
   const tab = window.open('about:blank', '_blank')
   if (tab) tab.opener = null
   const ok = await run(async () => {
     const url = await store.receiptUrl(transaction.value!.receipt_path!)
+    if (auth.user?.id !== accountId) {
+      tab?.close()
+      return
+    }
     if (tab) tab.location.href = url
     else window.location.assign(url)
   })
@@ -118,15 +124,12 @@ async function openReceipt() {
         <UiAppIcon name="receipt" :size="17" />View receipt
       </button>
     </div>
-    <UiBaseModal
+    <TransactionsTransactionForm
       v-if="edit && transaction"
-      title="Edit transaction"
+      :transaction="transaction"
+      @saved="saved"
       @close="edit = false"
-      ><TransactionsTransactionForm
-        :transaction="transaction"
-        @saved="saved"
-        @close="edit = false" /></UiBaseModal
-    ><UiConfirmDialog
+    /><UiConfirmDialog
       v-if="confirm"
       title="Delete transaction?"
       description="This entry will be permanently deleted and any attached receipt will be removed."

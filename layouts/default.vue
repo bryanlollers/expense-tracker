@@ -34,6 +34,7 @@ onMounted(() => {
         </div>
         <NuxtLink
           to="/profile"
+          :aria-label="demo ? 'Demo profile' : 'Personal account'"
           class="flex items-center gap-2 rounded-lg text-sm"
           ><span class="hidden text-slate-500 sm:block">{{
             demo ? 'Demo profile' : 'Personal account'

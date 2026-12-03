@@ -77,10 +77,12 @@ async function load() {
 onMounted(load)
 async function exportCsv() {
   await exporting.run(async () => {
+    const accountId = auth.user?.id
     const rows = await transactions.exportRows(
       applied.value.start,
       applied.value.end,
     )
+    if (auth.user?.id !== accountId) return
     const headings = [
       'Date',
       'Type',

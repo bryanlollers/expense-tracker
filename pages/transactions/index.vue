@@ -3,6 +3,8 @@ import type { TransactionFilters } from '~/stores/transactions'
 import { localDate } from '~/utils/finance'
 const store = useTransactionsStore()
 const categories = useCategoriesStore()
+const auth = useAuthStore()
+const accountId = auth.user?.id
 const filters = reactive<TransactionFilters>({
   search: '',
   type: '',
@@ -22,7 +24,7 @@ async function load() {
 onMounted(async () => {
   await run(async () => {
     await categories.fetch()
-    await store.fetch({ ...filters })
+    if (auth.user?.id === accountId) await store.fetch({ ...filters })
   })
 })
 watch(
@@ -166,11 +168,10 @@ useHead({ title: 'Transactions · Expense Tracker' })
       Your transaction history is up to date as of {{ localDate() }}. Amounts
       use your profile currency.
     </p>
-    <UiBaseModal
+    <TransactionsTransactionForm
       v-if="showForm"
-      title="Add transaction"
+      @saved="saved"
       @close="showForm = false"
-      ><TransactionsTransactionForm @saved="saved" @close="showForm = false"
-    /></UiBaseModal>
+    />
   </div>
 </template>

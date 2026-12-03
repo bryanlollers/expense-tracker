@@ -3,21 +3,27 @@ import { budgetSchema } from '~/utils/finance'
 import { getDemoRepository } from '~/utils/demoRepository'
 export const useBudgetsStore = defineStore('budgets', () => {
   const items = ref<Budget[]>([])
+  const loadedMonth = ref('')
   let request = 0
+  let requestedMonth = ''
   async function fetch(month: string) {
     const current = ++request
+    const monthKey = month.slice(0, 7)
+    requestedMonth = monthKey
     if (useDemoMode()) {
       items.value = getDemoRepository().budgets(month)
+      loadedMonth.value = monthKey
       return
     }
     const { data, error } = await useDatabase()
       .from('budgets')
       .select('*')
-      .eq('month', `${month.slice(0, 7)}-01`)
+      .eq('month', `${monthKey}-01`)
       .order('created_at')
     if (current !== request) return
     if (error) throw new Error(error.message)
     items.value = data
+    loadedMonth.value = monthKey
   }
   async function save(input: unknown, id?: string) {
     const values = budgetSchema.parse(input)
@@ -39,7 +45,11 @@ export const useBudgetsStore = defineStore('budgets', () => {
           ? 'A budget already exists for this month and category. Edit the existing budget.'
           : error.message,
       )
-    await fetch(values.month)
+    if (
+      useAuthStore().user?.id === user.id &&
+      requestedMonth === values.month.slice(0, 7)
+    )
+      await fetch(values.month)
   }
   async function remove(id: string) {
     if (useDemoMode()) {
@@ -53,7 +63,9 @@ export const useBudgetsStore = defineStore('budgets', () => {
   }
   function $reset() {
     ++request
+    requestedMonth = ''
     items.value = []
+    loadedMonth.value = ''
   }
   async function range(start: string, end: string) {
     if (useDemoMode()) return getDemoRepository().budgets(start, end)
@@ -66,5 +78,5 @@ export const useBudgetsStore = defineStore('budgets', () => {
     if (error) throw new Error(error.message)
     return data
   }
-  return { items, fetch, save, remove, range, $reset }
+  return { items, loadedMonth, fetch, save, remove, range, $reset }
 })

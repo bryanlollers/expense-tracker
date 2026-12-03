@@ -168,9 +168,12 @@ export const useTransactionsStore = defineStore('transactions', () => {
   }
   async function exportRows(start: string, end: string) {
     if (useDemoMode()) return getDemoRepository().exportRows(start, end)
+    const auth = useAuthStore()
+    const accountId = auth.user?.id
     const result: Transaction[] = []
     let offset = 0
     while (true) {
+      if (auth.user?.id !== accountId) throw new Error('The account changed.')
       const { data, error } = await useDatabase()
         .from('transactions')
         .select('*')

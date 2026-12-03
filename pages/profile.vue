@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import { currencyOptions, currencySchema } from '~/utils/currencies'
 const auth = useAuthStore()
+const accountId = auth.user?.id
 const demo = useDemoMode()
 const { error, success, pending, run } = useFeedback()
 const logout = useFeedback()
@@ -16,6 +17,7 @@ onMounted(() =>
   }),
 )
 async function save() {
+  if (auth.user?.id !== accountId) return
   await run(async () => {
     const values = z
       .object({

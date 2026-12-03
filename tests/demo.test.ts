@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DemoRepository, demoStorageKey } from '../utils/demoRepository'
 import type { ReceiptStorage } from '../utils/demoReceipts'
 import type { TransactionFilters } from '../stores/transactions'
@@ -120,6 +120,36 @@ describe('browser demo repository', () => {
     ).rejects.toThrow('Could not save')
     expect(receipts.files.size).toBe(0)
   })
+  it.each(['update', 'delete'] as const)(
+    'preserves a successful %s when old receipt cleanup fails',
+    async (operation) => {
+      const category = repo.categories().find((c) => c.type === 'expense')!
+      const row = await repo.saveTransaction(
+        expense(category.id),
+        undefined,
+        new File(['receipt'], 'receipt.pdf', { type: 'application/pdf' }),
+      )
+      const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const cleanup = vi
+        .spyOn(receipts, 'remove')
+        .mockRejectedValue(new Error('IndexedDB failed'))
+      try {
+        if (operation === 'update') {
+          await expect(
+            repo.saveTransaction(expense(category.id), row.id, undefined, true),
+          ).resolves.toMatchObject({ receipt_path: null })
+          expect(repo.getTransaction(row.id).receipt_path).toBeNull()
+        } else {
+          await expect(repo.removeTransaction(row.id)).resolves.toBeUndefined()
+          expect(() => repo.getTransaction(row.id)).toThrow('not found')
+        }
+        expect(cleanup).toHaveBeenCalledWith(row.receipt_path)
+        expect(warning).toHaveBeenCalledOnce()
+      } finally {
+        warning.mockRestore()
+      }
+    },
+  )
   it('recovers corrupted data with reset without deleting unrelated storage', async () => {
     localStorage.setItem(demoStorageKey, 'invalid')
     localStorage.setItem('unrelated', 'keep')

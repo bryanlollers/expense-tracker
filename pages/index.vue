@@ -20,7 +20,12 @@ const history = ref<FinanceSummary>(empty)
 const recent = ref<Transaction[]>([])
 const { error, success, pending, run } = useFeedback()
 const currency = computed(() => auth.profile?.currency || 'USD')
-const overall = computed(() => budgets.items.find((v) => !v.category_id))
+const summaryMonth = ref('')
+const overall = computed(() =>
+  budgets.loadedMonth === month.value && summaryMonth.value === month.value
+    ? budgets.items.find((v) => !v.category_id)
+    : undefined,
+)
 const breakdown = computed(() =>
   current.value.category_totals.map((v) => {
     const category = categories.items.find((c) => c.id === v.category_id)
@@ -57,6 +62,7 @@ async function load() {
     ])
     if (version !== generation) return
     current.value = results[2]
+    summaryMonth.value = month.value
     allTime.value = results[3]
     history.value = results[4]
     recent.value = results[5]
@@ -201,11 +207,10 @@ async function saved() {
         </div>
       </section>
     </div>
-    <UiBaseModal
+    <TransactionsTransactionForm
       v-if="showForm"
-      title="Add transaction"
+      @saved="saved"
       @close="showForm = false"
-      ><TransactionsTransactionForm @saved="saved" @close="showForm = false"
-    /></UiBaseModal>
+    />
   </div>
 </template>
